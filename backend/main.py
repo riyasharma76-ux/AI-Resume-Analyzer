@@ -13,7 +13,7 @@ app = FastAPI()
 origins = [
     "http://localhost:5173",
     "http://localhost:5175",
-    "https://ai-resume-analyzer-f21v.vercel.app",
+    "https://ai-resume-analyzer-futg.vercel.app",
 ]
 
 app.add_middleware(
