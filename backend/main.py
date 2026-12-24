@@ -1,3 +1,4 @@
+
 from fastapi import FastAPI, UploadFile, File
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
@@ -10,9 +11,11 @@ load_dotenv()
 
 app = FastAPI()
 
+# CORS Configuration
 origins = [
     "http://localhost:5173",
     "http://localhost:5175",
+    "https://ai-resume-analyzer-one-ochre.vercel.app",
     "https://ai-resume-analyzer-futg.vercel.app",
 ]
 
@@ -23,6 +26,7 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
 # Create Groq client
 client = Groq(
     api_key=os.getenv("GROQ_API_KEY")
@@ -55,13 +59,22 @@ def test_ai():
 async def analyze_resume(file: UploadFile = File(...)):
 
     # Read uploaded PDF
-    pdf = fitz.open(stream=await file.read(), filetype="pdf")
+    pdf_bytes = await file.read()
+    pdf = fitz.open(stream=pdf_bytes, filetype="pdf")
 
     # Extract text from PDF
     resume_text = ""
 
     for page in pdf:
         resume_text += page.get_text()
+
+    pdf.close()
+
+    if not resume_text.strip():
+        return {
+            "filename": file.filename,
+            "error": "No readable text found in the PDF."
+        }
 
     # AI Prompt
     prompt = f"""
@@ -73,7 +86,7 @@ Return ONLY a valid JSON object.
 
 Do not write any explanation.
 Do not use markdown.
-Do not use ```json.
+Do not use code blocks.
 
 Return exactly in this format:
 
@@ -83,7 +96,7 @@ Return exactly in this format:
   "weaknesses": [],
   "missing_skills": [],
   "suggestions": [],
-  "job_roles": [],
+  "job_roles": []
 }}
 
 Resume:
@@ -126,3 +139,4 @@ Resume:
             "error": "AI returned invalid JSON.",
             "raw_response": analysis
         }
+
